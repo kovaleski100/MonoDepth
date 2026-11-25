@@ -21,11 +21,16 @@ class PixelDepth(nn.Module):
     Depth is positive but its scale depends on the training supervision.
     Camera extrinsics use DA3's world-to-camera convention; view zero is reference.
     """
-    def __init__(self, config=None):
+    def __init__(self, config=None, backbone_cls=PixelDepthBackbone, backbone_dtype=None):
         super().__init__()
         self.config = config or PixelDepthConfig()
         cfg = self.config
-        self.backbone = PixelDepthBackbone(cfg)
+        previous_dtype = torch.get_default_dtype()
+        try:
+            if backbone_dtype is not None: torch.set_default_dtype(backbone_dtype)
+            self.backbone = backbone_cls(cfg)
+        finally:
+            torch.set_default_dtype(previous_dtype)
         if cfg.predict_rays:
             # Full DA3-style dense target: depth (+ confidence) and a
             # six-channel ray map (+ confidence).

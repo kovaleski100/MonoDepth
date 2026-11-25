@@ -1,0 +1,12 @@
+# Direct dependencies validated on Python 3.12 with PyTorch 2.15.0+cpu.
+# Install a matching CUDA PyTorch build on the FCT GPU node separately.
+# These are validation versions, not a complete transitive lock.
+numpy==2.5.4
+einops==0.8.2
+addict==2.4.0
+h5py==3.16.0
+scipy==1.18.1
+pillow==13.0.0
+safetensors==0.8.0
+huggingface-hub==2.4.0
+pytest==9.2.0

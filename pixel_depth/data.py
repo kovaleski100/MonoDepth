@@ -56,7 +56,8 @@ class DepthDataset(Dataset):
             result = {k: torch.from_numpy(np.array(sample[k], copy=True)).float()
                       for k in ('image', 'depth', 'valid', 'teacher_depth',
                                 'teacher_valid', 'ray', 'ray_valid',
-                                'extrinsics', 'intrinsics')
+                                'extrinsics', 'intrinsics',
+                                'eval_depth', 'eval_valid')
                       if k in sample}
         if not {'image', 'depth'} <= result.keys():
             raise ValueError('Each NPZ needs image and depth arrays')
@@ -64,7 +65,8 @@ class DepthDataset(Dataset):
             result['image'] = result['image'].unsqueeze(0)
         if result['depth'].ndim == 2:
             result['depth'] = result['depth'].unsqueeze(0)
-        for key in ('valid', 'teacher_depth', 'teacher_valid', 'ray_valid'):
+        for key in ('valid', 'teacher_depth', 'teacher_valid', 'ray_valid',
+                    'eval_depth', 'eval_valid'):
             if key in result and result[key].ndim == 2:
                 result[key] = result[key].unsqueeze(0)
         if 'ray' in result:
@@ -88,6 +90,15 @@ class DepthDataset(Dataset):
                 raise ValueError(f'{key} must match depth shape [views,height,width]')
         if 'ray' in result and result['ray'].shape != (views, height, width, 6):
             raise ValueError('ray must match image views and spatial dimensions')
+        # Optional original-resolution evaluation target; it may differ in size
+        # from the (resized) training image, but must have the same views.
+        if ('eval_valid' in result) and ('eval_depth' not in result):
+            raise ValueError('eval_valid requires eval_depth')
+        if 'eval_depth' in result:
+            if result['eval_depth'].ndim != 3 or result['eval_depth'].shape[0] != views:
+                raise ValueError('eval_depth must be [H,W] or [views,H,W]')
+            if 'eval_valid' in result and result['eval_valid'].shape != result['eval_depth'].shape:
+                raise ValueError('eval_valid must match eval_depth')
         if not torch.isfinite(result['image']).all():
             raise ValueError('Input image has NaN/Inf values')
         if ('extrinsics' in result) != ('intrinsics' in result):

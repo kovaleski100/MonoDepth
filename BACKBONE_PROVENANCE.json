@@ -1,0 +1,25 @@
+{
+  "dinov2": {
+    "url": "https://github.com/facebookresearch/dinov2.git",
+    "commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "downloaded": "2026-11-16",
+    "upstream_files_modified": false
+  },
+  "dinov3": {
+    "url": "https://github.com/facebookresearch/dinov3.git",
+    "commit": "6876159a11b4df116f30f667f8c9888617df0751",
+    "downloaded": "2026-11-16",
+    "upstream_files_modified": false
+  },
+  "PixelUMM": {
+    "url": "https://github.com/nv-tlabs/PixelUMM.git",
+    "commit": "e19e91aabb99784f7b5524268ed42ec59c1ad660",
+    "downloaded": "2026-11-16",
+    "upstream_files_modified": false
+  },
+  "Qwen3-8B-config": {
+    "url": "https://huggingface.co/Qwen/Qwen3-8B/resolve/b968826d9c46dd6066d109eabc6255188de91218/config.json",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+  }
+}

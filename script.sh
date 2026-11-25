@@ -3,8 +3,12 @@ set -euo pipefail
 
 PROJECT="/home/Mfkovaleski/Pixel-depth/pixel-depth"
 NYU_ROOT="/home/Mfkovaleski/dados/comparacao-pixel-depth"
-DATA_DIR="${DATA_DIR:-$NYU_ROOT/da3_nyu}"
-RUN_DIR="${RUN_DIR:-$PROJECT/runs/pixel-full-da3-seed42}"
+# da3_nyu_eval: NPZs de val/teste incluem o GT original (eval_depth/eval_valid),
+# usado pelo evaluate no mesmo protocolo do compare.py. O antigo da3_nyu não tem.
+DATA_DIR="${DATA_DIR:-$NYU_ROOT/da3_nyu_eval}"
+# Um diretório novo por execução: o trainer exige diretório vazio.
+RUN_DIR="${RUN_DIR:-$PROJECT/runs/pixel-full-da3-seed42-$(date +%Y%m%d-%H%M%S)}"
+CONFIG="${CONFIG:-configs/small_nyu.json}"
 
 NYU_MAT="${NYU_MAT:-$NYU_ROOT/downloads/nyu_depth_v2_labeled.mat}"
 SPLIT_JSON="${SPLIT_JSON:-$NYU_ROOT/split.json}"
@@ -34,33 +38,32 @@ for split in train val test; do
   fi
 done
 
-# Gera pseudo-labels do teacher para treino
-PYTHONPATH="/home/Mfkovaleski/Pixel-depth/src" \
-"$PYTHON" scripts/generate_teacher_labels.py \
-  --manifest "$DATA_DIR/train.csv" \
-  --output-manifest "$DATA_DIR/train_full.csv" \
-  --output-dir "$DATA_DIR/train_teacher_npz" \
-  --model depth-anything/DA3MONO-LARGE \
-  --device cuda \
-  --process-res 504
-
-# Gera pseudo-labels do teacher para validação
-PYTHONPATH="/home/Mfkovaleski/Pixel-depth/src" \
-"$PYTHON" scripts/generate_teacher_labels.py \
-  --manifest "$DATA_DIR/val.csv" \
-  --output-manifest "$DATA_DIR/val_full.csv" \
-  --output-dir "$DATA_DIR/val_teacher_npz" \
-  --model depth-anything/DA3MONO-LARGE \
-  --device cuda \
-  --process-res 504
+# Gera pseudo-labels densos do teacher (treino e validação).
+# Os nomes *_dense separam estes rótulos dos antigos train_full/val_full,
+# que só cobriam os pixels com GT válido. Se já existirem, são reutilizados.
+for split in train val; do
+  if [[ -f "$DATA_DIR/${split}_full_dense.csv" ]]; then
+    echo "Reutilizando $DATA_DIR/${split}_full_dense.csv" >&2
+    continue
+  fi
+  PYTHONPATH="/home/Mfkovaleski/Pixel-depth/src" \
+  "$PYTHON" scripts/generate_teacher_labels.py \
+    --manifest "$DATA_DIR/${split}.csv" \
+    --output-manifest "$DATA_DIR/${split}_full_dense.csv" \
+    --output-dir "$DATA_DIR/${split}_teacher_dense_npz" \
+    --model depth-anything/DA3MONO-LARGE \
+    --device cuda \
+    --process-res 504
+done
 
 # Treinamento DA3-style: depth + ray + teacher.
-# NYUv2 não possui poses multiview; portanto não há supervisão de câmera.
+# NYUv2 não possui poses multiview; por isso a config small_nyu desliga a
+# cabeça de câmera. O ray map do NYU é constante (intrínsecos fixos do Kinect).
 "$PYTHON" -m pixel_depth.cli train \
   --full-da3 \
-  --config configs/small.json \
-  --train-manifest "$DATA_DIR/train_full.csv" \
-  --val-manifest "$DATA_DIR/val_full.csv" \
+  --config "$CONFIG" \
+  --train-manifest "$DATA_DIR/train_full_dense.csv" \
+  --val-manifest "$DATA_DIR/val_full_dense.csv" \
   --output "$RUN_DIR" \
   --epochs 20 \
   --batch-size 1 \
@@ -71,9 +74,9 @@ PYTHONPATH="/home/Mfkovaleski/Pixel-depth/src" \
   --seed 42 \
   --device cuda
 
-# Avaliação
+# Avaliação do checkpoint selecionado pela validação (não o da última época).
 "$PYTHON" -m pixel_depth.cli evaluate \
-  --checkpoint "$RUN_DIR/last.pt" \
+  --checkpoint "$RUN_DIR/best.pt" \
   --manifest "$DATA_DIR/test.csv" \
   --output "$RUN_DIR/test.json" \
   --device cuda

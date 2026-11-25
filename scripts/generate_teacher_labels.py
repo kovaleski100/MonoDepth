@@ -5,7 +5,9 @@ The public DA3 monocular checkpoint can be used as a practical teacher.  For
 an exact reproduction, pass the teacher checkpoint used by the experiment.
 The script keeps the original NPZ fields and adds ``teacher_depth`` and
 ``teacher_valid``.  Relative teacher depth is robustly scale/shift aligned to
-the valid metric depth already stored in the sample.
+the valid metric depth already stored in the sample; the fitted alignment is
+then applied to every pixel, so ``teacher_valid`` is dense (it is not limited
+to the ground-truth mask).
 """
 
 import argparse
@@ -35,11 +37,19 @@ def _to_rgb(image, mean, std):
 
 
 def _fit_scale_shift(relative, target, valid):
+    """Fit scale/shift on GT-valid pixels, then apply it to the whole image.
+
+    The fit uses only pixels with valid ground truth. The aligned teacher is
+    kept densely inside the bounding box of the GT support (so it fills sensor
+    holes), but not outside it: in NYUv2 that outer band is the white/black
+    projection border, not scene content. Values far beyond the GT range are
+    extrapolations of the fit and are also discarded.
+    """
     mask = valid & np.isfinite(relative) & np.isfinite(target) & (target > 0)
-    result = np.full_like(relative, np.nan, dtype=np.float32)
     if mask.sum() < 2:
-        result[mask] = relative[mask]
-        return result, mask
+        # Without at least two GT pixels the metric scale is unknown.
+        return (np.full_like(relative, np.nan, dtype=np.float32),
+                np.zeros_like(relative, dtype=bool))
     x, y = relative[mask].astype(np.float64), target[mask].astype(np.float64)
     inliers = np.ones_like(x, dtype=bool)
     for _ in range(4):
@@ -52,10 +62,16 @@ def _fit_scale_shift(relative, target, valid):
         if inliers.sum() < 2:
             break
     scale = max(float(scale), 1e-6)
-    result = scale * relative + float(shift)
-    result[~np.isfinite(result)] = np.nan
-    result[~valid] = np.nan
-    return result.astype(np.float32), mask
+    result = (scale * relative + float(shift)).astype(np.float32)
+    rows = np.flatnonzero(mask.any(axis=1))
+    cols = np.flatnonzero(mask.any(axis=0))
+    support = np.zeros_like(mask)
+    support[rows[0]:rows[-1]+1, cols[0]:cols[-1]+1] = True
+    # A negative shift can produce nonpositive depth where there is no GT.
+    teacher_valid = (support & np.isfinite(result) & (result > 0)
+                     & (result <= 1.5 * float(target[mask].max())))
+    result[~teacher_valid] = np.nan
+    return result, teacher_valid
 
 
 def _resize_depth(depth, height, width):

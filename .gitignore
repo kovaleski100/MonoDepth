@@ -7,3 +7,6 @@ build/
 dist/
 runs/
 predictions/
+
+pretrained/
+.codex-backups/

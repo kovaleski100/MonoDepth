@@ -88,6 +88,12 @@ def main():
                 valid = np.zeros_like(depth, dtype=bool)
                 valid[45:471, 41:601] = True
                 valid &= np.isfinite(depth) & (depth > 1e-3) & (depth < 10.0)
+                # Original-resolution GT for evaluation (same crop/range as
+                # pixel_depth.nyu.NYUDataset), so the CLI evaluator follows the
+                # comparison protocol. Not needed for training samples.
+                evaluation = {}
+                if name != 'train':
+                    evaluation = {'eval_depth': depth.copy(), 'eval_valid': valid.copy()}
                 depth = _resize(depth, args.height, args.width, 'nearest').astype(np.float32)
                 valid = _resize(valid.astype(np.float32), args.height, args.width, 'nearest') > 0.5
 
@@ -99,6 +105,7 @@ def main():
                     valid=valid,
                     ray=ray,
                     ray_valid=valid,
+                    **evaluation,
                 )
                 rows[name].append(f'npz/{filename}')
 

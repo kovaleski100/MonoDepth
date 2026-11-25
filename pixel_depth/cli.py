@@ -10,8 +10,9 @@ from torch.utils.data import DataLoader
 from . import PixelDepth, PixelDepthConfig
 from .architecture import write_architecture_svg
 from .data import DepthDataset
+from torch.nn import functional as F
 from .losses import (
-    depth_loss, depth_metrics, da3_loss,
+    da3_loss, image_depth_metrics,
     adaptive_berhu_loss, adaptive_berhu_loss_RMSE,
 )
 
@@ -58,24 +59,49 @@ def _loss(args, prediction, batch):
     )
 
 
-def _evaluate(model, loader, device, condition=False):
+def _evaluate(model, loader, device, condition=False, min_depth=1e-3, max_depth=10.):
+    """Per-image mean of raw and median-aligned metrics (comparison protocol).
+
+    If samples carry ``eval_depth``/``eval_valid`` (original-resolution GT),
+    the prediction is bilinearly resized to that resolution before scoring,
+    exactly as in ``pixel_depth.compare.evaluate``. Otherwise the working
+    resolution ``depth``/``valid`` is used and the result says so.
+    """
     model.eval()
-    sums = {'abs_rel': 0., 'squared_error': 0., 'delta1': 0.,
-            'delta2': 0., 'delta3': 0., 'valid_pixels': 0}
+    sums, images, pixels, protocols = {}, 0, 0, set()
     with torch.no_grad():
         for batch in loader:
             batch = {k: v.to(device) for k, v in batch.items()}
-            metrics = depth_metrics(_prediction(model, batch, condition), batch['depth'], batch.get('valid'))
-            n = metrics['valid_pixels']
-            sums['abs_rel'] += metrics['abs_rel'] * n
-            sums['squared_error'] += metrics['rmse'] ** 2 * n
-            sums['delta1'] += metrics['delta1'] * n
-            sums['delta2'] += metrics['delta2'] * n
-            sums['delta3'] += metrics['delta3'] * n
-            sums['valid_pixels'] += n
-    n = sums['valid_pixels']
-    return {'abs_rel': sums['abs_rel']/n, 'rmse': (sums['squared_error']/n)**.5,
-            'delta1': sums['delta1']/n, 'delta2': sums['delta2']/n, 'delta3': sums['delta3']/n, 'valid_pixels': n}
+            prediction = _prediction(model, batch, condition)['depth'].float()
+            if 'eval_depth' in batch:
+                protocols.add('original-resolution')
+                target = batch['eval_depth']
+                valid = batch['eval_valid'].bool() if 'eval_valid' in batch else torch.ones_like(target, dtype=torch.bool)
+                b, s = prediction.shape[:2]
+                prediction = F.interpolate(prediction.flatten(0, 1)[:, None], target.shape[-2:],
+                                           mode='bilinear', align_corners=False)[:, 0].reshape(b, s, *target.shape[-2:])
+            else:
+                protocols.add('working-resolution')
+                target = batch['depth']
+                valid = batch['valid'].bool() if 'valid' in batch else torch.ones_like(target, dtype=torch.bool)
+            valid = valid & torch.isfinite(target) & (target > min_depth) & (target < max_depth)
+            for p, t, selected in zip(prediction.flatten(0, 1), target.flatten(0, 1), valid.flatten(0, 1)):
+                p, t = p[selected], t[selected]
+                if not len(p):
+                    continue
+                if not torch.isfinite(p).all():
+                    raise FloatingPointError('Nonfinite evaluation prediction')
+                for name, value in image_depth_metrics(p, t, min_depth, max_depth, deltas=(1, 2, 3)).items():
+                    sums[name] = sums.get(name, 0.) + value
+                images += 1
+                pixels += len(t)
+    if not images:
+        raise ValueError('No valid depth supervision in evaluation set')
+    if len(protocols) > 1:
+        raise ValueError('Evaluation manifest mixes samples with and without eval_depth')
+    return {**{k: v / images for k, v in sums.items()}, 'images': images,
+            'valid_pixels': pixels, 'protocol': protocols.pop(),
+            'depth_range': [min_depth, max_depth]}
 
 
 def train(args):
@@ -115,6 +141,8 @@ def train(args):
     run['model'] = asdict(config)
     run['parameters'] = sum(p.numel() for p in model.parameters())
     (output / 'run.json').write_text(json.dumps(run, indent=2))
+    camera_supervised = bool(config.predict_cameras and has_cameras)
+    best_score = float('inf')
     for epoch in range(args.epochs):
         model.train()
         running = 0.
@@ -131,18 +159,27 @@ def train(args):
             running += loss.item()
         record = {'epoch': epoch + 1, 'loss': running / len(loader)}
         if val:
-            record['validation'] = _evaluate(model, val, device, args.condition_cameras)
+            record['validation'] = _evaluate(model, val, device, args.condition_cameras,
+                                             args.eval_min_depth, args.eval_max_depth)
+            # Select on raw validation AbsRel, as compare.py; the test set never selects.
+            if record['validation']['raw_abs_rel'] < best_score:
+                best_score = record['validation']['raw_abs_rel']
+                record['best'] = True
+                model.save(output / 'best.pt', epoch=epoch+1, seed=args.seed,
+                           camera_supervised=camera_supervised,
+                           validation_abs_rel=best_score)
         print(json.dumps(record), flush=True)
         with (output / 'metrics.jsonl').open('a') as stream:
             stream.write(json.dumps(record) + '\n')
         model.save(output / 'last.pt', epoch=epoch+1, seed=args.seed,
-                   camera_supervised=bool(config.predict_cameras and has_cameras))
+                   camera_supervised=camera_supervised)
 
 
 def evaluate(args):
     device = _device(args.device)
     model = PixelDepth.load(args.checkpoint, device).eval()
-    metrics = _evaluate(model, DataLoader(DepthDataset(args.manifest), batch_size=1), device, args.condition_cameras)
+    metrics = _evaluate(model, DataLoader(DepthDataset(args.manifest), batch_size=1), device,
+                        args.condition_cameras, args.eval_min_depth, args.eval_max_depth)
     print(json.dumps(metrics, indent=2))
     if args.output:
         path = Path(args.output)
@@ -220,7 +257,13 @@ def main():
     for p in (t, e, i):
         p.add_argument('--device', default='auto')
         p.add_argument('--condition-cameras', action='store_true')
+    for p in (t, e):
+        # Defaults follow the NYUv2 protocol used by compare.py.
+        p.add_argument('--eval-min-depth', type=float, default=1e-3)
+        p.add_argument('--eval-max-depth', type=float, default=10.)
     args = parser.parse_args()
+    if args.command in ('train', 'evaluate') and not 0 < args.eval_min_depth < args.eval_max_depth:
+        parser.error('eval depth range must satisfy 0 < min < max')
     if args.command == 'train' and (args.epochs <= 0 or args.batch_size <= 0 or args.lr <= 0):
         parser.error('epochs, batch-size and lr must be positive')
     if args.command == 'train' and min(args.ray_weight, args.teacher_weight, args.camera_weight) < 0:

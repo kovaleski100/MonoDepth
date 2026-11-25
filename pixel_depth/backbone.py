@@ -27,7 +27,7 @@ class PixelDepthBackbone(nn.Module):
             raise ValueError('Invalid or repeated export feature indices')
         patches = images.reshape(b, s, c, gh, p, gw, p)
         patches = patches.permute(0, 1, 3, 5, 4, 6, 2).reshape(b, s, gh * gw, -1)
-        x = self.patch_embed(patches)
+        x = self.patch_embed(patches.to(self.patch_embed.weight.dtype))
         cameras = torch.cat((self.camera_token[:, :1].expand(b, 1, -1, -1),
                              self.camera_token[:, 1:].expand(b, s - 1, -1, -1)), dim=1)
         if cam_token is not None:

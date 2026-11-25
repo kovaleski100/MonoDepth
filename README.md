@@ -1,5 +1,14 @@
 # Pixel-Depth
 
+> **Comparação atualizada:** DINOv2 oficial, DINOv3 e Pixel-Depth agora têm
+> rodadas separadas do zero e de fine-tuning. A validação curta e a preparação
+> para GPU de 80 GB estão em `VALIDACAO_FCT.json` e no guia abaixo. Veja
+> [COMPARACAO_PRETREINO.md](COMPARACAO_PRETREINO.md) para baixar os pesos,
+> escolher o preset compatível com PixelUMM e executar a matriz. Os exemplos
+> antigos abaixo com dois modelos são do protocolo legado: acrescente
+> `--models da3 pixel_depth --initializations scratch` para reproduzi-los.
+
+
 Experimento separado: blocos UND do seu PixelSeg (projeção de patches, RMSNorm,
 GQA, MRoPE e SwiGLU) com quatro saídas intermediárias, atenção local/global
 entre vistas e cabeça DA3 para depth + ray + confiança.
@@ -147,7 +156,9 @@ Cada amostra é um `.npz` com:
 | `depth` | `[H,W]` ou `[S,H,W]` | profundidade positiva, nas mesmas unidades em todo o dataset |
 | `valid` | igual a `depth`, opcional | máscara 0/1 de supervisão |
 | `teacher_depth` | igual a `depth`, opcional | pseudo-depth produzido offline pelo DA3 Teacher |
-| `teacher_valid` | igual a `depth`, opcional | máscara da supervisão teacher |
+| `teacher_valid` | igual a `depth`, opcional | máscara da supervisão teacher (densa: não se limita ao GT) |
+| `eval_depth` | `[H0,W0]` ou `[S,H0,W0]`, opcional | GT na resolução original, usado só na avaliação |
+| `eval_valid` | igual a `eval_depth`, opcional | máscara de avaliação (ex.: crop NYU) |
 | `ray` | `[H,W,6]` ou `[S,H,W,6]` | origem + direção do raio por pixel |
 | `ray_valid` | `[H,W]` ou `[S,H,W]`, opcional | máscara da supervisão de rays |
 | `extrinsics` | `[S,3,4]` ou `[S,4,4]`, opcional | world-to-camera |
@@ -176,14 +187,14 @@ pixel-depth train --config configs/small.json \
 # Treinamento DA3-style completo: exige teacher_depth e ray em cada NPZ.
 # Primeiro gere os pseudo-labels com o DA3MONO-LARGE (ou seu checkpoint teacher):
 python scripts/generate_teacher_labels.py \
-  --manifest /dados/train.csv --output-manifest /dados/train_full.csv \
-  --output-dir /dados/teacher_npz --model depth-anything/DA3MONO-LARGE
+  --manifest /dados/train.csv --output-manifest /dados/train_full_dense.csv \
+  --output-dir /dados/teacher_dense_npz --model depth-anything/DA3MONO-LARGE
 
-pixel-depth train --full-da3 --config configs/small.json \
-  --train-manifest /dados/train_full.csv --val-manifest /dados/val_full.csv \
+pixel-depth train --full-da3 --config configs/small_nyu.json \
+  --train-manifest /dados/train_full_dense.csv --val-manifest /dados/val_full_dense.csv \
   --output runs/pixel-full-seed42 --epochs 20 --device cuda
 
-pixel-depth evaluate --checkpoint runs/pixel-small-seed42/last.pt \
+pixel-depth evaluate --checkpoint runs/pixel-small-seed42/best.pt \
   --manifest /dados/test.csv --output runs/pixel-small-seed42/test.json
 
 pixel-depth infer --checkpoint runs/pixel-small-seed42/last.pt \
@@ -193,7 +204,9 @@ pixel-depth infer --checkpoint runs/pixel-small-seed42/last.pt \
 O trainer usa AdamW, clipping, loss de profundidade em log com componente
 invariante à escala e supervisão de confiança. Com `--ray-weight > 0`, também
 supervisiona o ray map; com `--teacher-weight > 0`, usa `teacher_depth` como
-pseudo-label adicional. `--full-da3` ativa ambos e falha se os alvos não
+pseudo-label adicional. O teacher é ajustado em escala/shift nos pixels com GT
+e depois aplicado à imagem inteira, cobrindo buracos do sensor; o termo de
+confiança é aprendido só com o GT real. `--full-da3` ativa ambos e falha se os alvos não
 existirem. Com poses anotadas, também é possível supervisionar a câmera por
 rotação, translação e calibração via `--camera-weight`. Sem poses,
 o decoder de câmera **não é treinado** e suas predições não são utilizáveis.
@@ -201,18 +214,25 @@ o decoder de câmera **não é treinado** e suas predições não são utilizáv
 anotações); por padrão o modelo aprende sem esse condicionamento. No protocolo
 de avaliação, use o mesmo regime e não forneça câmeras que o baseline não recebe.
 
-Gera `run.json` (configuração, parâmetros e seed), `metrics.jsonl` e `last.pt`.
-Salva o modelo a cada época; o checkpoint deste trainer não inclui estado do
+Gera `run.json` (configuração, parâmetros e seed), `metrics.jsonl`, `last.pt` e,
+com `--val-manifest`, `best.pt` (melhor `raw_abs_rel` de validação; avalie este
+no teste). Salva o modelo a cada época; o checkpoint deste trainer não inclui estado do
 otimizador nem retomada. O diretório de saída deve estar vazio. Não há DDP,
 scheduler ou AMP neste trainer inicial; a API suporta gradient checkpointing e
 autocast externo. Seeds não garantem determinismo entre GPUs/backends.
 
 ## Comparação futura
 
-A avaliação registra AbsRel, RMSE e delta1 **sem realinhar escala**; as métricas
-são agregadas por pixel válido. Uma avaliação relativa com alinhamento de escala
-precisa de um protocolo separado, igual para ambos os modelos. Confiança é um
-score aprendido, sem garantia de calibração probabilística.
+`pixel-depth evaluate` (e a validação do trainer) usa o mesmo cálculo do
+`compare.py`: média **por imagem** de `raw_*` (predição recortada em
+`[--eval-min-depth, --eval-max-depth]`, padrão `[0.001, 10]`) e `median_aligned_*`
+(alinhamento por mediana separado por imagem), com AbsRel, RMSE e δ₁/δ₂/δ₃.
+Se as amostras tiverem `eval_depth`/`eval_valid`, a predição é reamostrada à
+resolução original antes da métrica; `scripts/prepare_nyu_da3.py` grava esses
+campos em val/teste com o crop NYU. Sem eles, a métrica usa a resolução de
+trabalho, e o campo `protocol` do resultado indica `working-resolution`: esses
+números não são comparáveis aos de `comparison.json`. Confiança é um score
+aprendido, sem garantia de calibração probabilística.
 
 Separe treino/validação/teste por cena ou região e mantenha os mesmos splits,
 resolução, normalização, dados, número de vistas, regime de câmeras, orçamento

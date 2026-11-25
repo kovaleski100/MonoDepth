@@ -10,7 +10,8 @@ requires-python = ">=3.10"
 dependencies = ["torch>=2.5", "numpy", "einops>=0.7", "addict"]
 
 [project.optional-dependencies]
-comparison = ["h5py>=3", "scipy>=1.10", "pillow>=9"]
+validation = ["pytest>=8"]
+comparison = ["h5py>=3", "scipy>=1.10", "pillow>=9", "safetensors>=0.4", "huggingface-hub>=0.26"]
 
 [project.scripts]
 pixel-depth = "pixel_depth.cli:main"
@@ -18,3 +19,6 @@ pixel-depth-compare = "pixel_depth.compare:main"
 
 [tool.setuptools.packages.find]
 include = ["pixel_depth*"]
+
+[tool.setuptools.package-data]
+pixel_depth = ["BACKBONE_PROVENANCE.json", "_vendor/*/LICENSE*", "_vendor/*/MODEL_CARD.md"]

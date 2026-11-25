@@ -99,11 +99,14 @@ def adaptive_berhu_loss(prediction, target, valid=None, alpha=0.2):
 
     return torch.stack(losses).mean()
 
-def depth_loss(prediction, target, valid=None, scale_invariant_weight=0.5):
+def depth_loss(prediction, target, valid=None, scale_invariant_weight=0.5,
+               confidence_weight=0.1):
     """Per-image log-depth loss, with optional confidence likelihood (DA3-style).
 
     Inputs [B,S,H,W]. Invalid, nonpositive and nonfinite targets are excluded.
     Confidence requires supervision here; it is not calibrated uncertainty.
+    ``confidence_weight=0`` disables the confidence term (e.g. for a secondary
+    pseudo-label target, so confidence is learned only once).
     """
     depth = prediction['depth']
     if depth.shape != target.shape:
@@ -119,9 +122,9 @@ def depth_loss(prediction, target, valid=None, scale_invariant_weight=0.5):
         if e.numel():
             losses.append(e.square().mean() - scale_invariant_weight * e.mean().square())
     loss = torch.stack(losses).mean()
-    if 'depth_conf' in prediction:
+    if confidence_weight > 0 and 'depth_conf' in prediction:
         confidence = prediction['depth_conf'][mask].clamp_min(1e-6)
-        loss = loss + 0.1 * (confidence * residual[mask].abs() - confidence.log()).mean()
+        loss = loss + confidence_weight * (confidence * residual[mask].abs() - confidence.log()).mean()
     return loss
 
 
@@ -137,9 +140,37 @@ def depth_metrics(prediction, target, valid=None):
     ratio = torch.maximum(p / t, t / p)
     return {'abs_rel': ((p-t).abs()/t).mean().item(),
             'rmse': (p-t).square().mean().sqrt().item(),
-            'delta1': (ratio < 1.25).float().mean().item(), 'valid_pixels': int(mask.sum()),
-            'delta2': (ratio < (1.25*1.25)).float().mean().item(), 'valid_pixels': int(mask.sum()),
-            'delta3': (ratio < (1.25*1.25*1.25)).float().mean().item(), 'valid_pixels': int(mask.sum())}
+            'delta1': (ratio < 1.25).float().mean().item(),
+            'delta2': (ratio < 1.25 ** 2).float().mean().item(),
+            'delta3': (ratio < 1.25 ** 3).float().mean().item(),
+            'valid_pixels': int(mask.sum())}
+
+
+def _depth_errors(pred, target, deltas=(1,)):
+    ratio = torch.maximum(pred / target, target / pred)
+    errors = {'abs_rel': ((pred - target).abs() / target).mean().item(),
+              'rmse': (pred - target).square().mean().sqrt().item()}
+    for power in deltas:
+        errors[f'delta{power}'] = (ratio < 1.25 ** power).float().mean().item()
+    return errors
+
+
+@torch.no_grad()
+def image_depth_metrics(pred, target, min_depth=1e-3, max_depth=10., deltas=(1,)):
+    """NYU-style metrics for one image, given its valid pixels as 1-D tensors.
+
+    Shared by the comparison pipeline and the CLI evaluator so both report the
+    same numbers. Raw metrics clip the prediction to [min_depth, max_depth];
+    median-aligned metrics first rescale the prediction by median(gt)/median(pred)
+    for this image only, then apply the same clipping.
+    """
+    raw = pred.clamp(min_depth, max_depth)
+    aligned = (pred * (target.median() / pred.median().clamp_min(1e-6))).clamp(min_depth, max_depth)
+    metrics = {}
+    for prefix, values in (('raw', raw), ('median_aligned', aligned)):
+        for key, value in _depth_errors(values, target, deltas).items():
+            metrics[f'{prefix}_{key}'] = value
+    return metrics
 
 
 def camera_loss(prediction, extrinsics, intrinsics, image_size):
@@ -201,7 +232,9 @@ def da3_loss(prediction, depth, valid=None, *, ray=None, ray_valid=None,
     if ray is not None:
         loss = loss + ray_weight * ray_loss(prediction, ray, ray_valid if ray_valid is not None else valid)
     if teacher_depth is not None:
-        loss = loss + teacher_weight * depth_loss(prediction, teacher_depth, teacher_valid)
+        # Confidence is supervised only by the real depth target above.
+        loss = loss + teacher_weight * depth_loss(prediction, teacher_depth, teacher_valid,
+                                                  confidence_weight=0.)
     if camera is not None:
         extrinsics, intrinsics, image_size = camera
         loss = loss + camera_weight * camera_loss(prediction, extrinsics, intrinsics, image_size)
