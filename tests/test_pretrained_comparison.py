@@ -4,11 +4,12 @@ from dataclasses import asdict, replace
 import json
 import pytest
 import torch
-from pixel_depth.comparison_models import build_comparison_model, load_comparison_checkpoint
-from pixel_depth.compare import main, train_one, summarize
+from pixel_depth.comparison.backbones import build_comparison_model, load_comparison_checkpoint
+from train import main, train_one
+from pixel_depth.comparison.report import summarize
 from pixel_depth.model import PixelDepth
-from pixel_depth.pixelumm_transfer import PixelUMMDepthBackbone, pixelumm_key_map
-from pixel_depth.pretraining import apply_pretrained, source_metadata, read_manifest
+from pixel_depth.comparison.pixelumm import PixelUMMDepthBackbone, pixelumm_key_map
+from pixel_depth.comparison.pretrained import apply_pretrained, source_metadata, read_manifest
 from test_comparison import nyu_fixture
 
 
@@ -40,7 +41,7 @@ def source(tmp_path, architecture, model):
 
 @pytest.mark.parametrize('optimizer', ['adamw', 'adafactor'])
 def test_six_runs_load_weights_update_backbone_resume_and_generate_gallery(tmp_path, nyu_fixture, optimizer):
-    from pixel_depth.visual_comparison import export_visual_comparison
+    from pixel_depth.comparison.gallery import export_visual_comparison
     mat, _, split = nyu_fixture
     args = Namespace(device='cpu', amp='off', size='tiny', gradient_checkpointing=True,
         epochs=1, batch_size=1, accumulate=2, workers=0, height=28, width=42,
@@ -192,8 +193,8 @@ def test_summary_requires_paired_architectures_for_each_seed(tmp_path):
 
 def test_pixelumm_preset_matches_pinned_official_qwen3_config():
     from pathlib import Path
-    from pixel_depth.comparison_models import comparison_config
-    upstream = json.loads((Path(__file__).resolve().parents[1]/'configs/qwen3_8b_upstream.json').read_text())
+    from pixel_depth.comparison.backbones import comparison_config
+    upstream = json.loads((Path(__file__).resolve().parents[1]/'configs/model/qwen3_8b_upstream.json').read_text())
     cfg = comparison_config('small', architecture='pixel_depth', pixel_preset='pixelumm_8b')
     for ours, theirs in [('hidden_size', 'hidden_size'), ('intermediate_size', 'intermediate_size'),
             ('num_layers', 'num_hidden_layers'), ('num_attention_heads', 'num_attention_heads'),
@@ -203,7 +204,7 @@ def test_pixelumm_preset_matches_pinned_official_qwen3_config():
 
 
 def test_adafactor_interrupted_finetune_resumes_after_moving_source(tmp_path, nyu_fixture, monkeypatch):
-    from pixel_depth import compare
+    import train as compare
     from pathlib import Path
     import shutil
     mat, _, split = nyu_fixture
@@ -240,7 +241,7 @@ def test_adafactor_interrupted_finetune_resumes_after_moving_source(tmp_path, ny
 
 
 def test_real_8b_memory_accounting_without_allocating_8b_weights():
-    from pixel_depth.resources import model_resources
+    from pixel_depth.comparison.resources import model_resources
     adam = model_resources('pixel_depth', pixel_preset='pixelumm_8b', optimizer='adamw')
     factored = model_resources('pixel_depth', pixel_preset='pixelumm_8b', optimizer='adafactor')
     assert adam['parameters'] == factored['parameters'] > 6_000_000_000

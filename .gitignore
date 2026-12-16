@@ -1,3 +1,4 @@
+# Ambiente Python e arquivos gerados
 .venv/
 __pycache__/
 *.py[cod]
@@ -5,8 +6,19 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# Dados e resultados locais (grandes; não vão para o git):
+# resultados de treinos, saídas de `pixel-depth infer`, pesos pré-treinados,
+# NYUv2 baixado, clones completos dos repositórios originais,
+# pacotes gerados para o cluster e cópias de segurança de sincronizações.
 runs/
 predictions/
-
 pretrained/
+dados_nyu/
+vendor/
+# 7_dataset: só o código e o LEIA_ME vão para o git; os rasters (v1/, ~324 MB) não.
+7_dataset/v1/
+# Wheels extra para o Deucalion (copiadas para o wheelhouse/ do bundle).
+deucalion/wheelhouse-chm/
+artifacts/
 .codex-backups/

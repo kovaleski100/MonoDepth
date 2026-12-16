@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "scientific_benchmark": false,
+  "optimizer_steps": 1,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "torch": "2.7.1",
+  "gpu_total_bytes": 85093777408,
+  "initial_gpu_free_bytes": 84646952960,
+  "resources": {
+    "parameters": 6987643073,
+    "optimizer": "adafactor",
+    "parameter_bytes_fp32": 27950572292,
+    "gradient_bytes_fp32": 27950572292,
+    "optimizer_state_bytes_estimated": 178253700,
+    "training_bytes_lower_bound": 56079398284,
+    "checkpoint_peak_bytes_estimated": 84208224276,
+    "excludes": [
+      "activations",
+      "CUDA workspaces",
+      "optimizer temporaries",
+      "allocator overhead"
+    ],
+    "note": "Lower bound only; a real-device smoke test is still required."
+  },
+  "source": "nvidia/PixelUMM@4bb3ce9a112e7e1c7d375b1c5bd64f54d259ecc8/S8-F22-R05",
+  "transfer": {
+    "scope": "pixelumm_und",
+    "loaded_tensors": 471,
+    "loaded_parameters": 6949225472,
+    "head_initialization": "scratch",
+    "source": "nvidia/PixelUMM@4bb3ce9a112e7e1c7d375b1c5bd64f54d259ecc8/S8-F22-R05",
+    "pretraining_data": "official PixelUMM Stage 2 corpus"
+  },
+  "loss": 0.3971681296825409,
+  "gradient_norm_before_clip": 3.860610246658325,
+  "output_shape": [
+    1,
+    1,
+    224,
+    294
+  ],
+  "peak_cuda_allocated_bytes": 56507808256,
+  "peak_cuda_reserved_bytes": 64644710400,
+  "elapsed_seconds": 48.21507651405409
+}

@@ -1,4 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
+"""Losses and metrics shared by the Pixel-Depth trainer and the comparison.
+
+    depth_loss            log-depth loss with a scale-invariant term (+ confidence)
+    ray_loss, camera_loss supervision of the ray map and of predicted cameras
+    da3_loss              depth + ray + teacher combination used by --full-da3
+    depth_metrics         batch metrics used during Pixel-Depth training
+    image_depth_metrics   per-image raw and median-aligned AbsRel/RMSE/delta (evaluation)
+"""
 import torch
 
 
@@ -100,13 +108,16 @@ def adaptive_berhu_loss(prediction, target, valid=None, alpha=0.2):
     return torch.stack(losses).mean()
 
 def depth_loss(prediction, target, valid=None, scale_invariant_weight=0.5,
-               confidence_weight=0.1):
+               confidence_weight=0.1, sqrt=False, per_image=True):
     """Per-image log-depth loss, with optional confidence likelihood (DA3-style).
 
     Inputs [B,S,H,W]. Invalid, nonpositive and nonfinite targets are excluded.
     Confidence requires supervision here; it is not calibrated uncertainty.
     ``confidence_weight=0`` disables the confidence term (e.g. for a secondary
     pseudo-label target, so confidence is learned only once).
+    ``sqrt=True`` gives the ZoeDepth/BTS SILog, 10*sqrt(mean(e²) - λ·mean(e)²);
+    ZoeDepth's beta=0.15 is λ = 0.85. ``per_image=False`` pools every valid pixel
+    of the batch into one term, as the ZoeDepth SILogLoss does.
     """
     depth = prediction['depth']
     if depth.shape != target.shape:
@@ -117,10 +128,12 @@ def depth_loss(prediction, target, valid=None, scale_invariant_weight=0.5,
     safe_target = torch.where(mask, target, torch.ones_like(target))
     residual = torch.log(depth.clamp_min(1e-6)) - torch.log(safe_target)
     losses = []
-    for error, selected in zip(residual.flatten(0, 1), mask.flatten(0, 1)):
+    groups = zip(residual.flatten(0, 1), mask.flatten(0, 1)) if per_image else [(residual, mask)]
+    for error, selected in groups:
         e = error[selected]
         if e.numel():
-            losses.append(e.square().mean() - scale_invariant_weight * e.mean().square())
+            value = e.square().mean() - scale_invariant_weight * e.mean().square()
+            losses.append(10 * value.clamp_min(1e-12).sqrt() if sqrt else value)
     loss = torch.stack(losses).mean()
     if confidence_weight > 0 and 'depth_conf' in prediction:
         confidence = prediction['depth_conf'][mask].clamp_min(1e-6)

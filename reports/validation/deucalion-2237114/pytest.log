@@ -1,0 +1,24 @@
+..............................                                           [100%]
+=============================== warnings summary ===============================
+tests/test_comparison.py::test_dry_run_does_not_create_workdir
+  /projects/F202606500CPCAA1/pixel-depth-offline/project/pixel_depth/_vendor/dinov2/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+    warnings.warn("xFormers is not available (SwiGLU)")
+
+tests/test_comparison.py::test_dry_run_does_not_create_workdir
+  /projects/F202606500CPCAA1/pixel-depth-offline/project/pixel_depth/_vendor/dinov2/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+    warnings.warn("xFormers is not available (Attention)")
+
+tests/test_comparison.py::test_dry_run_does_not_create_workdir
+  /projects/F202606500CPCAA1/pixel-depth-offline/project/pixel_depth/_vendor/dinov2/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+    warnings.warn("xFormers is not available (Block)")
+
+tests/test_pretrained_comparison.py::test_official_pixelumm_partial_dcp_loading
+  /eb/x86_64/software/PyTorch/2.7.1-foss-2024a-CUDA-12.6.0/lib/python3.12/site-packages/torch/distributed/checkpoint/state_dict_saver.py:167: UserWarning: torch.distributed is disabled, unavailable or uninitialized, assuming the intent is to save in a single process.
+    warnings.warn(
+
+tests/test_pretrained_comparison.py::test_official_pixelumm_partial_dcp_loading
+  /eb/x86_64/software/PyTorch/2.7.1-foss-2024a-CUDA-12.6.0/lib/python3.12/site-packages/torch/distributed/checkpoint/state_dict_loader.py:153: UserWarning: torch.distributed is disabled, unavailable or uninitialized, assuming the intent is to load in a single process.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+30 passed, 5 warnings in 32.61s

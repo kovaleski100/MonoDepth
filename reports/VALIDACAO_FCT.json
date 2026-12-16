@@ -1,0 +1,356 @@
+{
+  "status": "passed",
+  "python": "3.12.3",
+  "device": "cpu",
+  "torch": "2.15.0+cpu",
+  "torch_cuda": null,
+  "optimizer": "adafactor",
+  "amp": "off",
+  "image_size": [
+    224,
+    294
+  ],
+  "scientific_benchmark": false,
+  "gpu": null,
+  "results": [
+    {
+      "architecture": "dinov2",
+      "initialization": "scratch",
+      "source": "scratch",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 14,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.37593165040016174,
+      "loss_after_optimizer_restore": 0.3748956620693207,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "architecture": "pixel_depth",
+      "initialization": "scratch",
+      "source": "scratch",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 14,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.3773816227912903,
+      "loss_after_optimizer_restore": 0.37633293867111206,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "architecture": "dinov3",
+      "initialization": "scratch",
+      "source": "scratch",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 16,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.3780835270881653,
+      "loss_after_optimizer_restore": 0.37789785861968994,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "architecture": "dinov2",
+      "initialization": "finetune",
+      "source": "official DINOv2 LVD-142M weights",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 14,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.36928385496139526,
+      "loss_after_optimizer_restore": 0.3544453978538513,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "architecture": "pixel_depth",
+      "initialization": "finetune",
+      "source": "synthetic state_dict; schema/flow check only, NOT pretrained weights",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 14,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.3773816227912903,
+      "loss_after_optimizer_restore": 0.37633293867111206,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "architecture": "dinov3",
+      "initialization": "finetune",
+      "source": "synthetic state_dict; schema/flow check only, NOT pretrained weights",
+      "config": {
+        "in_channels": 3,
+        "patch_size": 16,
+        "hidden_size": 384,
+        "intermediate_size": 1536,
+        "num_layers": 12,
+        "num_attention_heads": 6,
+        "num_key_value_heads": 3,
+        "head_dim": 64,
+        "out_layers": [
+          5,
+          7,
+          9,
+          11
+        ],
+        "alt_start": -1,
+        "cat_local_global": false,
+        "predict_cameras": false,
+        "depth_confidence": false,
+        "predict_rays": false,
+        "decoder_features": 64,
+        "decoder_channels": [
+          48,
+          96,
+          192,
+          384
+        ],
+        "rms_norm_eps": 1e-06,
+        "rope_theta_hw": 10000.0,
+        "gradient_checkpointing": true
+      },
+      "loss_step1": 0.3780835270881653,
+      "loss_after_optimizer_restore": 0.37789785861968994,
+      "checkpoint_roundtrip": true,
+      "finite_gradients": true,
+      "peak_cuda_allocated_bytes": null
+    }
+  ],
+  "limitations": [
+    "Full 8B model is accounted on meta, never allocated or trained by this diagnostic.",
+    "DINOv3/Pixel-Depth fine-tuning smoke uses synthetic source weights when official weights are absent.",
+    "CPU validation does not validate CUDA kernels or fit on the FCT GPU."
+  ],
+  "dependencies": {
+    "numpy": "2.5.4",
+    "einops": "0.8.2",
+    "addict": "2.4.0",
+    "h5py": "3.16.0",
+    "scipy": "1.18.1",
+    "pillow": "13.0.0",
+    "safetensors": "0.8.0",
+    "huggingface-hub": "2.4.0"
+  },
+  "pixelumm_8b_resources": {
+    "adamw": {
+      "parameters": 6987643073,
+      "optimizer": "adamw",
+      "parameter_bytes_fp32": 27950572292,
+      "gradient_bytes_fp32": 27950572292,
+      "optimizer_state_bytes_estimated": 55901144584,
+      "training_bytes_lower_bound": 111802289168,
+      "checkpoint_peak_bytes_estimated": 195654006044,
+      "excludes": [
+        "activations",
+        "CUDA workspaces",
+        "optimizer temporaries",
+        "allocator overhead"
+      ],
+      "note": "Lower bound only; a real-device smoke test is still required."
+    },
+    "adafactor": {
+      "parameters": 6987643073,
+      "optimizer": "adafactor",
+      "parameter_bytes_fp32": 27950572292,
+      "gradient_bytes_fp32": 27950572292,
+      "optimizer_state_bytes_estimated": 178253700,
+      "training_bytes_lower_bound": 56079398284,
+      "checkpoint_peak_bytes_estimated": 84208224276,
+      "excludes": [
+        "activations",
+        "CUDA workspaces",
+        "optimizer temporaries",
+        "allocator overhead"
+      ],
+      "note": "Lower bound only; a real-device smoke test is still required."
+    }
+  },
+  "test_suite": "passed",
+  "elapsed_seconds": 32.74225993803702,
+  "unit_tests": {
+    "passed": 29,
+    "log": "validation/pytest-fct.log"
+  },
+  "isolated_wheel_test": {
+    "passed": true,
+    "models": {
+      "dinov2": {
+        "parameters": 199449,
+        "step_passed": true
+      },
+      "dinov3": {
+        "parameters": 161497,
+        "step_passed": true
+      },
+      "pixel_depth": {
+        "parameters": 141689,
+        "step_passed": true
+      },
+      "da3": {
+        "parameters": 199417,
+        "step_passed": true
+      }
+    },
+    "scope": "tiny forward/backward and Adafactor step outside source tree; model resource inspection"
+  },
+  "gpu_validation_performed": false,
+  "dataset_links_head": [
+    {
+      "url": "https://horatio.cs.nyu.edu/mit/silberman/nyu_depth_v2/nyu_depth_v2_labeled.mat",
+      "status": 200,
+      "content_length": "2972037809",
+      "final_url": "https://horatio.cs.nyu.edu/mit/silberman/nyu_depth_v2/nyu_depth_v2_labeled.mat"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/cleinc/bts/master/utils/splits.mat",
+      "status": 200,
+      "content_length": "2626",
+      "final_url": "https://raw.githubusercontent.com/cleinc/bts/master/utils/splits.mat"
+    }
+  ],
+  "official_splits_checksum_verified": true
+}

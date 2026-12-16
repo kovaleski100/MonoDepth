@@ -1,0 +1,26 @@
+{
+  "dinov2": {
+    "path": "../../../pretrained/dinov2_vits14_pretrain.pth",
+    "scope": "encoder",
+    "source": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth",
+    "pretraining_data": "LVD-142M"
+  },
+  "dinov3": {
+    "path": "../../../pretrained/dinov3_vits16.pth",
+    "scope": "encoder",
+    "source": "facebookresearch/dinov3 ViT-S/16 LVD-1689M; weights obtained with authorized Meta access",
+    "pretraining_data": "LVD-1689M"
+  },
+  "pixel_depth": {
+    "path": "../../../pretrained/S8-F22-R05",
+    "scope": "pixelumm_und",
+    "source": "nvidia/PixelUMM@4bb3ce9a112e7e1c7d375b1c5bd64f54d259ecc8/S8-F22-R05",
+    "pretraining_data": "Official PixelUMM Stage 2 corpus; see upstream model card"
+  },
+  "dav2": {
+    "path": "../../../pretrained/depth_anything_v2_vits.pth",
+    "scope": "depth_anything_v2",
+    "source": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small/resolve/main/depth_anything_v2_vits.pth (Apache-2.0)",
+    "pretraining_data": "Depth Anything V2 relative depth: 595K synthetic labeled images + 62M pseudo-labeled real images (ViT-G teacher); encoder initialized from DINOv2"
+  }
+}

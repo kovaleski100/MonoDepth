@@ -1,0 +1,36 @@
+{
+  "dinov2_small_official_pretrained": {
+    "transfer": {
+      "scope": "encoder",
+      "loaded_tensors": 175,
+      "loaded_parameters": 22056576,
+      "head_initialization": "scratch",
+      "source": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth",
+      "pretraining_data": "LVD-142M"
+    },
+    "output_shape": [
+      1,
+      1,
+      28,
+      42
+    ],
+    "finite": true,
+    "backward": true,
+    "sha256": "c5ecd8d42057329a30a87cc14567a4ee95b1aa7a46a27ca368389dd233f20181"
+  },
+  "dinov3_small_official_architecture_scratch": {
+    "output_shape": [
+      1,
+      1,
+      28,
+      42
+    ],
+    "finite": true,
+    "backward": true
+  },
+  "limitations": [
+    "DINOv3 pretrained weights not supplied; gated Meta access required.",
+    "PixelUMM 8B transfer tested with synthetic official-schema tensors and DCP, not the full upstream checkpoint.",
+    "No full NYUv2 benchmark executed."
+  ]
+}

@@ -1,4 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
+"""Command line for the Pixel-Depth model: ``pixel-depth <command>``.
+
+    train         train PixelDepth on .npz manifests (optionally DA3-style: --full-da3)
+    evaluate      metrics of a checkpoint on a manifest (same protocol as the comparison)
+    infer         write the predicted depth of one .npz sample
+    architecture  draw the configured architecture as SVG
+
+For the backbone comparison experiment use train.py and test.py at the repository root.
+"""
 import argparse
 from dataclasses import asdict
 import json
@@ -8,8 +17,9 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from . import PixelDepth, PixelDepthConfig
-from .architecture import write_architecture_svg
-from .data import DepthDataset
+from .model.diagram import write_architecture_svg
+from .data.npz_dataset import DepthDataset
+from .preview import preview_epochs, save_preview
 from torch.nn import functional as F
 from .losses import (
     da3_loss, image_depth_metrics,
@@ -64,7 +74,7 @@ def _evaluate(model, loader, device, condition=False, min_depth=1e-3, max_depth=
 
     If samples carry ``eval_depth``/``eval_valid`` (original-resolution GT),
     the prediction is bilinearly resized to that resolution before scoring,
-    exactly as in ``pixel_depth.compare.evaluate``. Otherwise the working
+    exactly as in ``evaluate`` in test.py. Otherwise the working
     resolution ``depth``/``valid`` is used and the result says so.
     """
     model.eval()
@@ -143,6 +153,10 @@ def train(args):
     (output / 'run.json').write_text(json.dumps(run, indent=2))
     camera_supervised = bool(config.predict_cameras and has_cameras)
     best_score = float('inf')
+    # Preview every 5% of the epochs, on fixed validation samples (training ones without --val-manifest).
+    preview_source = val.dataset if val else dataset
+    preview_samples = [preview_source[i] for i in range(min(getattr(args, 'preview_samples', 0), len(preview_source)))]
+    preview_at = preview_epochs(args.epochs) if preview_samples else set()
     for epoch in range(args.epochs):
         model.train()
         running = 0.
@@ -161,7 +175,7 @@ def train(args):
         if val:
             record['validation'] = _evaluate(model, val, device, args.condition_cameras,
                                              args.eval_min_depth, args.eval_max_depth)
-            # Select on raw validation AbsRel, as compare.py; the test set never selects.
+            # Select on raw validation AbsRel, as train.py; the test set never selects.
             if record['validation']['raw_abs_rel'] < best_score:
                 best_score = record['validation']['raw_abs_rel']
                 record['best'] = True
@@ -171,6 +185,13 @@ def train(args):
         print(json.dumps(record), flush=True)
         with (output / 'metrics.jsonl').open('a') as stream:
             stream.write(json.dumps(record) + '\n')
+        if epoch + 1 in preview_at:
+            path = output / 'previews' / f'epoch_{epoch+1:04d}.png'
+            score = save_preview(model, preview_samples, path, device=device, cameras=args.condition_cameras,
+                                 max_depth=args.eval_max_depth,
+                                 title=f'epoch {epoch+1}/{args.epochs} loss={record["loss"]:.4f}'
+                                       + (' (val)' if val else ' (train samples)'))
+            print(f'Preview: {path} (AbsRel on {len(preview_samples)} samples={score:.4f})', flush=True)
         model.save(output / 'last.pt', epoch=epoch+1, seed=args.seed,
                    camera_supervised=camera_supervised)
 
@@ -239,6 +260,8 @@ def main():
     t.add_argument('--teacher-weight', type=float, default=0.)
     t.add_argument('--camera-weight', type=float, default=0.)
     t.add_argument('--pixelseg-checkpoint')
+    t.add_argument('--preview-samples', type=int, default=4,
+                   help='Fixed samples in the preview PNG saved every 5%% of the epochs; 0 disables')
     t.set_defaults(func=train)
     e = sub.add_parser('evaluate')
     e.add_argument('--checkpoint', required=True)
@@ -258,7 +281,7 @@ def main():
         p.add_argument('--device', default='auto')
         p.add_argument('--condition-cameras', action='store_true')
     for p in (t, e):
-        # Defaults follow the NYUv2 protocol used by compare.py.
+        # Defaults follow the NYUv2 protocol used by test.py.
         p.add_argument('--eval-min-depth', type=float, default=1e-3)
         p.add_argument('--eval-max-depth', type=float, default=10.)
     args = parser.parse_args()
@@ -268,6 +291,8 @@ def main():
         parser.error('epochs, batch-size and lr must be positive')
     if args.command == 'train' and min(args.ray_weight, args.teacher_weight, args.camera_weight) < 0:
         parser.error('ray-weight, teacher-weight and camera-weight must be nonnegative')
+    if args.command == 'train' and args.preview_samples < 0:
+        parser.error('preview-samples must be nonnegative')
     args.func(args)
 
 

@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/LiheYoung/Depth-Anything",
+  "commit": "1d03336771fe09c5398ffdd211441e33941a97dc",
+  "license": "MIT (ZoeDepth, Copyright (c) 2022 Intelligent Systems Lab Org; header kept in each file)",
+  "note": "Copied verbatim; used by pixel_depth/comparison/zoedepth_head.py",
+  "files_sha256": {
+    "metric_depth/zoedepth/models/layers/attractor.py": "042bc5ad169b35ee7d6e8ac55b3b30c0dc45344d3b3f487abd07ae2cae617fd5",
+    "metric_depth/zoedepth/models/layers/dist_layers.py": "3e7fa41d320039ea989d5f078e8083e2dc0057e60766179176ed6681d7789e34",
+    "metric_depth/zoedepth/models/layers/localbins_layers.py": "aaf44a363f08496d3bd4086eb806a2547eac039841de5ff34812a0eff2c7ce0c"
+  }
+}

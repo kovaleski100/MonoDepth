@@ -12,13 +12,19 @@ dependencies = ["torch>=2.5", "numpy", "einops>=0.7", "addict"]
 [project.optional-dependencies]
 validation = ["pytest>=8"]
 comparison = ["h5py>=3", "scipy>=1.10", "pillow>=9", "safetensors>=0.4", "huggingface-hub>=0.26"]
+chm = ["tifffile", "imagecodecs", "matplotlib"]
 
 [project.scripts]
 pixel-depth = "pixel_depth.cli:main"
-pixel-depth-compare = "pixel_depth.compare:main"
 
 [tool.setuptools.packages.find]
 include = ["pixel_depth*"]
 
 [tool.setuptools.package-data]
-pixel_depth = ["BACKBONE_PROVENANCE.json", "_vendor/*/LICENSE*", "_vendor/*/MODEL_CARD.md"]
+pixel_depth = ["third_party/BACKBONE_PROVENANCE.json", "third_party/*/PROVENANCE.json",
+               "third_party/*/LICENSE*", "third_party/*/MODEL_CARD.md", "data/*.txt"]
+
+[tool.pytest.ini_options]
+# train.py e test.py ficam na raiz do projeto; os testes automáticos estão em tests/.
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,8 @@
+{
+  "verified_files": 351,
+  "backup": "/run/user/1000/gvfs/sftp:host=10.231.214.199,user=Mfkovaleski/home/Mfkovaleski/Pixel-depth/pixel-depth/.codex-backups/fct-validation-20261116-120804",
+  "gpu_validation_performed": false,
+  "full_training_started": false,
+  "unit_tests_passed": 29,
+  "small_smoke_runs": 6
+}

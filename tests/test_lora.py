@@ -3,11 +3,12 @@ from pathlib import Path
 import json
 import pytest
 import torch
-from pixel_depth.lora import LoRALinear, configure_lora
-from pixel_depth.comparison_models import build_comparison_model, load_comparison_checkpoint
-from pixel_depth.resources import make_optimizer, model_resources
-from pixel_depth.compare import train_one, summarize
-from pixel_depth.pretraining import source_metadata
+from pixel_depth.comparison.lora import LoRALinear, configure_lora
+from pixel_depth.comparison.backbones import build_comparison_model, load_comparison_checkpoint
+from pixel_depth.comparison.resources import make_optimizer, model_resources
+from train import train_one
+from pixel_depth.comparison.report import summarize
+from pixel_depth.comparison.pretrained import source_metadata
 from test_comparison import nyu_fixture
 
 
@@ -109,8 +110,8 @@ def test_probe_freezes_backbone_and_trains_only_decoder(tmp_path,nyu_fixture,arc
 
 def test_official_und_weights_load_before_lora_with_bf16_backbone(tmp_path):
     from test_pretrained_comparison import small_official_adapter
-    from pixel_depth.pixelumm_transfer import pixelumm_key_map
-    from pixel_depth.pretraining import apply_pretrained
+    from pixel_depth.comparison.pixelumm import pixelumm_key_map
+    from pixel_depth.comparison.pretrained import apply_pretrained
     model=small_official_adapter()
     model.backbone.to(torch.bfloat16)
     mapping=pixelumm_key_map(model.backbone)

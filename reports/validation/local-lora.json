@@ -1,0 +1,25 @@
+{
+  "parameters": 7009466561,
+  "optimizer": "adafactor",
+  "parameter_bytes_fp32": 14139415300,
+  "gradient_bytes_fp32": 240964356,
+  "parameter_bytes_actual": 14139415300,
+  "gradient_bytes_actual": 240964356,
+  "trainable_parameters": 60241089,
+  "frozen_parameters": 6949225472,
+  "optimizer_state_bytes_estimated": 177001092,
+  "training_bytes_lower_bound": 14557380748,
+  "checkpoint_peak_bytes_estimated": 14975346196,
+  "excludes": [
+    "activations",
+    "CUDA workspaces",
+    "optimizer temporaries",
+    "allocator overhead"
+  ],
+  "note": "Lower bound only; a real-device smoke test is still required.",
+  "gpu_measured": false,
+  "software_tests_passed": 34,
+  "protocol": "same 8B backbone with LoRA in both modes; random frozen backbone in scratch; official frozen backbone in finetune",
+  "checkpoint_storage": "frozen-base.pt once per run; trainable adapters/decoder and optimizer in best.pt and last.pt",
+  "dataset_reused": true
+}

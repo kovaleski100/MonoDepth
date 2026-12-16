@@ -1,0 +1,46 @@
+{
+  "architecture": "dinov3",
+  "initialization": "finetune",
+  "source": "official DINOv3 LVD-1689M weights",
+  "config": {
+    "in_channels": 3,
+    "patch_size": 16,
+    "hidden_size": 384,
+    "intermediate_size": 1536,
+    "num_layers": 12,
+    "num_attention_heads": 6,
+    "num_key_value_heads": 3,
+    "head_dim": 64,
+    "out_layers": [
+      5,
+      7,
+      9,
+      11
+    ],
+    "alt_start": -1,
+    "cat_local_global": false,
+    "predict_cameras": false,
+    "depth_confidence": false,
+    "predict_rays": false,
+    "decoder_features": 64,
+    "decoder_channels": [
+      48,
+      96,
+      192,
+      384
+    ],
+    "rms_norm_eps": 1e-06,
+    "rope_theta_hw": 10000.0,
+    "gradient_checkpointing": true
+  },
+  "loss_step1": 0.3837376832962036,
+  "loss_after_optimizer_restore": 0.38091352581977844,
+  "checkpoint_roundtrip": true,
+  "finite_gradients": true,
+  "peak_cuda_allocated_bytes": 297107968,
+  "status": "passed",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "torch": "2.7.1",
+  "scientific_benchmark": false,
+  "optimizer_steps": 2
+}
